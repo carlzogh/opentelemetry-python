@@ -583,8 +583,13 @@ class LoggingHandler(logging.Handler):
 
     @staticmethod
     def _get_attributes(record: logging.LogRecord) -> _ExtendedAttributes:
+        # Create a snapshot to avoid "dictionary changed size during iteration"
+        # This prevents race conditions when record.__dict__ is modified during iteration (eg. by lazy attribute evaluation).
+        record_dict = dict(vars(record))
+
+        # Iterate over the record snapshot, not the live __dict__
         attributes = {
-            k: v for k, v in vars(record).items() if k not in _RESERVED_ATTRS
+            k: v for k, v in record_dict.items() if k not in _RESERVED_ATTRS
         }
 
         # Add standard code attributes for logs.
